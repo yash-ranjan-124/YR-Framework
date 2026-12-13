@@ -1,31 +1,65 @@
 {
   "name": "yrframework",
-  "version": "1.0.0",
-  "description": "mvc framework for nodeJS",
-  "main": "index.js",
-  "scripts": {
-    "start": "node ./Core/app.js"
-  },
-  "keywords": [
-    "yR",
-    "mvc",
-    "framework"
-  ],
+  "version": "2.0.0-alpha.1",
+  "description": "Modular TypeScript HTTP framework with explicit dependency graphs and a project generator",
   "author": "Yash Ranjan",
   "license": "MIT",
-  "dependencies": {
-    "body-parser": "^1.18.2",
-    "cookie-parser": "^1.4.3",
-    "debug": "^3.1.0",
-    "ejs": "^2.5.7",
-    "express": "^4.16.2",
-    "handlebars": "^4.0.11",
-    "http": "0.0.0",
-    "morgan": "^1.9.0",
-    "mysql-active-record": "^1.3.0",
-    "mysql-activerecord": "^0.8.6",
-    "node-mysql": "^0.4.2",
-    "path": "^0.12.7",
-    "serve-favicon": "^2.4.5"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yash-ranjan-124/YR-Framework.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yash-ranjan-124/YR-Framework/issues"
+  },
+  "keywords": [
+    "typescript",
+    "framework",
+    "http",
+    "dependency-injection",
+    "yr"
+  ],
+  "engines": {
+    "node": ">=24.24.0"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
+  },
+  "bin": {
+    "yr": "dist/cli/index.js"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "examples",
+    "SECURITY.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "scripts": {
+    "build": "node --input-type=module -e \"import {rmSync} from 'node:fs'; rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "test": "npm run build && node --test tests/*/*.test.mjs",
+    "coverage": "npm run build && node --test --experimental-test-coverage --test-coverage-include=\"dist/**/*.js\" tests/*/*.test.mjs",
+    "start": "npm run build && node examples/server.mjs",
+    "bench": "npm run build && node benchmarks/run.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test && npm audit --audit-level=high"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.3"
   }
 }

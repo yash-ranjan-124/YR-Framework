@@ -1,0 +1,15 @@
+groups:
+  - name: yr-api
+    rules:
+      - alert: YRHighServerErrorRatio
+        expr: |
+          (
+            sum by (job) (rate(yr_http_requests_total{status=~"5.."}[5m]))
+            / sum by (job) (rate(yr_http_requests_total[5m])) > 0.02
+          )
+          and on (job) sum by (job) (rate(yr_http_requests_total[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "YR server error rate above 2% for {{ $labels.job }}"
