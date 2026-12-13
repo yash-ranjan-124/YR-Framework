@@ -1,4 +1,6 @@
-# Operations and release checks
+# <img src="assets/yr.svg" alt="" width="32"> Operations and release checks
+
+[Guides](README.md) · [Users API](secure-users.md) · [Examples](../examples/README.md) · [API reference](api.md) · [Security](../SECURITY.md)
 
 ## Logs, metrics and alerts
 

@@ -1,4 +1,6 @@
-# Integration recipes
+# <img src="assets/yr.svg" alt="" width="32"> Integration recipes
+
+[Guides](README.md) · [Users API](secure-users.md) · [Examples](../examples/README.md) · [API reference](api.md) · [Security](../SECURITY.md)
 
 Install optional dependencies in the consuming project. The core uses structural interfaces so drivers and SDKs can be upgraded independently. Run the example commands from a built checkout. For an isolated local check use `npm install --no-save --ignore-scripts` followed by the package names.
 

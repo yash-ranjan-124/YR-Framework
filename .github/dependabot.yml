@@ -8,6 +8,10 @@ updates:
     directory: /benchmarks
     schedule:
       interval: weekly
+  - package-ecosystem: npm
+    directory: /examples/secure-users
+    schedule:
+      interval: weekly
   - package-ecosystem: github-actions
     directory: /
     schedule:

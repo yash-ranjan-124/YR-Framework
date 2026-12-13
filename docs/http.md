@@ -1,4 +1,6 @@
-# HTTP extensions
+# <img src="assets/yr.svg" alt="" width="32"> HTTP extensions
+
+[Guides](README.md) · [Users API](secure-users.md) · [Examples](../examples/README.md) · [API reference](api.md) · [Security](../SECURITY.md)
 
 ## Replies and method selection
 

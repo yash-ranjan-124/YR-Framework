@@ -40,7 +40,9 @@
   "files": [
     "dist",
     "docs",
-    "examples",
+    "examples/*.mjs",
+    "examples/*.yml",
+    "examples/README.md",
     "SECURITY.md",
     "CHANGELOG.md",
     "CONTRIBUTING.md"
@@ -56,7 +58,8 @@
     "start": "npm run build && node examples/server.mjs",
     "bench": "npm run build && node benchmarks/run.mjs",
     "prepack": "npm run build",
-    "prepublishOnly": "npm test && npm audit --audit-level=high"
+    "prepublishOnly": "npm test && npm audit --audit-level=high",
+    "demo:users": "npm run build && npm ci --prefix examples/secure-users --ignore-scripts && npm run demo --prefix examples/secure-users"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

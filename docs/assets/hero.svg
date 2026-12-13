@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 348" role="img" aria-labelledby="title desc">
+  <title id="title">YR Framework</title>
+  <desc id="desc">TypeScript APIs with explicit dependencies. Three connected layers illustrate the controller, service and repository.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".4"><stop stop-color="#070f20"/><stop offset="1" stop-color="#102746"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#097b93" stop-opacity=".52"/><stop offset="1" stop-color="#0f1935" stop-opacity="0"/></radialGradient>
+    <linearGradient id="aqua" x2=".3" y2="1"><stop stop-color="#9fffe2"/><stop offset="1" stop-color="#19dac6"/></linearGradient>
+    <linearGradient id="plate" x2=".7" y2="1"><stop stop-color="#2c668b"/><stop offset="1" stop-color="#12294c"/></linearGradient>
+    <linearGradient id="edge"><stop stop-color="#79f8dc"/><stop offset="1" stop-color="#4d91ff"/></linearGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#90beee" opacity=".26"/></pattern>
+    <path id="tile" d="M-134 -7L-14 -62Q0 -69 14 -62L134 -7Q149 0 134 7L14 62Q0 69 -14 62L-134 7Q-149 0 -134 -7Z"/>
+    <g id="layer">
+      <use xlink:href="#tile" y="11" fill="#101c3d" stroke="url(#edge)" stroke-width="2"/>
+      <use xlink:href="#tile" fill="url(#plate)" stroke="url(#edge)" stroke-width="2"/>
+      <use xlink:href="#tile" transform="scale(.84)" fill="none" stroke="#7ed5ff" opacity=".35"/>
+      <path d="M-101 22l27 12m-17 -2 17 8" stroke="#8dfce0" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g id="node"><circle r="9" fill="#1d586c"/><circle r="4.5" fill="#95ffdf"/></g>
+  </defs>
+  <rect width="1200" height="348" rx="26" fill="url(#bg)"/>
+  <ellipse cx="927" cy="170" rx="370" ry="245" fill="url(#glow)"/>
+  <rect x="656" y="8" width="532" height="332" fill="url(#dots)"/>
+  <g transform="translate(59 42) scale(.82)">
+    <path fill="url(#aqua)" d="M12 30H29L42 54L55 30H72L50 69V97H34V69Z"/>
+    <path fill="#f2faff" d="M79 30H89C119 30 124 65 101 74L117 97H98L81 70V63H89C102 63 102 44 89 44H71Z"/>
+    <path fill="#f2faff" d="M59 67L74 41V97H59Z"/>
+  </g>
+  <path d="M178 74v42" stroke="#47708b" stroke-width="2"/>
+  <text x="200" y="102" fill="#80f2d8" font-family="monospace" font-size="19" letter-spacing="3">NODE.JS  /  TYPESCRIPT</text>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="64" y="212" font-size="81" font-weight="700" letter-spacing="-3.5" fill="#f3faff">YR Framework</text>
+    <text x="68" y="267" font-size="31" fill="#b5cce3">Build APIs with explicit dependencies.</text>
+  </g>
+  <g transform="translate(926 164)">
+    <g fill="none" stroke="#65dbdf" stroke-width="1.5" opacity=".8">
+      <path d="M0 0L-167 -76H-211M0 0L179 -82V-116M0 0L-189 86V120M0 0L173 79H218"/>
+      <path stroke-dasharray="5 7" d="M-228 9L-117 -41M-160 111L126 -20M66 -38L219 32"/>
+    </g>
+    <use xlink:href="#node" x="-211" y="-76"/><use xlink:href="#node" x="179" y="-116"/>
+    <use xlink:href="#node" x="-189" y="120"/><use xlink:href="#node" x="218" y="79"/>
+    <use xlink:href="#layer" y="75"/>
+    <use xlink:href="#layer" y="5"/>
+    <use xlink:href="#layer" y="-65"/>
+    <use xlink:href="#tile" y="-65" fill="url(#aqua)" opacity=".17"/>
+    <g transform="translate(0 -65) scale(1 .53)" fill="none" stroke="#a5ffe5" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M-30 -23L-60 0L-30 23M30 -23L60 0L30 23M10 -34L-10 34"/>
+    </g>
+  </g>
+</svg>
