@@ -1,0 +1,63 @@
+name: YR checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [24, 26]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run coverage
+      - run: npm pack --dry-run
+      - run: npm audit --prefix benchmarks --audit-level=high
+  integrations:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:8
+        ports: ['6379:6379']
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: local-ci
+        ports: ['5432:5432']
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: local-ci
+          MYSQL_DATABASE: testdb
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -h localhost" --health-interval=5s --health-timeout=3s --health-retries=20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts && npm run build
+      - run: npm install --no-save --ignore-scripts redis@5 pg@8 mysql2@3 openai@7 @anthropic-ai/sdk@1 @langchain/core@1 @langchain/langgraph@1
+      - run: REDIS_URL=redis://127.0.0.1:6379 node examples/redis.mjs
+      - run: DATABASE_URL=postgres://postgres:local-ci@127.0.0.1:5432/postgres node examples/sql.mjs
+      - name: Test MySQL with the service container's pinned public key
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          DATABASE_URL: mysql://root:local-ci@127.0.0.1:3306/testdb
+        run: |
+          export MYSQL_PUBLIC_KEY_FILE="$RUNNER_TEMP/mysql-public.pem"
+          docker exec "$MYSQL_CONTAINER" cat /var/lib/mysql/public_key.pem > "$MYSQL_PUBLIC_KEY_FILE"
+          node examples/sql.mjs
+      - run: node examples/ai.mjs
