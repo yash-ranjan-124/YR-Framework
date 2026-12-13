@@ -4,7 +4,7 @@
   "type": "module",
   "dependencies": {
     "express": "5.3.0", "koa": "3.3.0", "autocannon": "9.0.0",
-    "@nestjs/common": "12.6.3", "@nestjs/core": "11.2.12",
+    "@nestjs/common": "12.6.3", "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "11.2.12", "reflect-metadata": "0.2.2", "rxjs": "7.8.2"
   }
 }
