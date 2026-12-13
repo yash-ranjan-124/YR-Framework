@@ -63,7 +63,7 @@ Use lowercase kebab-case names beginning with a letter. `generate` is the long s
 
 ## What the checks enforce
 
-The checker uses the project-local TypeScript 7 compiler API. For an earlier starter, install `typescript@~7.0.2` and `@types/node` as dev dependencies, add `"types": ["node"]` to compilerOptions and include all checked src files in tsconfig.json.
+New projects pin TypeScript 7.0.2 because the AST API is unstable. The checker also supports the classic createSourceFile API on earlier projects. To migrate, install `typescript@7.0.2` and `@types/node` as dev dependencies, add `"types": ["node"]` to compilerOptions and include all checked src files in tsconfig.json.
 
 The starter build checks for missing layers, registry drift, unregistered modules, direct `process.env` access outside config, direct relative imports across modules and forbidden layer imports. Cross-module runtime resolution is restricted to immediate graph edges. A transitive dependency remains private.
 
@@ -75,4 +75,37 @@ The starter build checks for missing layers, registry drift, unregistered module
 | Interface segregation | Define a small consumer-owned interface | Does the consumer need every method it receives? |
 | Dependency inversion | Inject ports through constructors | Can the service be tested using a plain object? |
 
-Static checks cover conventional source imports. Aliases, dynamic imports, barrel re-exports and behavior require code review. The graph is an architectural control for cooperating application code. It cannot isolate hostile code running inside the same Node process.
+Static checks cover conventional source imports. It also checks process.env destructuring, bracket notation and literal relative paths in import() or require(). Aliases, computed paths, barrel re-exports and behavior require code review. The graph is an architectural control for cooperating application code. It cannot isolate hostile code running inside the same Node process.
+
+## Typed modules
+
+For new code, register module definitions directly. Consumers get only their declared services. TypeScript infers names, methods and argument types from the provider, including async factories.
+
+```ts
+import { createApp, compileModules, defineModule, mermaid } from 'yrframework';
+
+const users = defineModule({
+  name: 'users',
+  deps: [],
+  create: () => ({ service: { name: (id: number) => 'user-' + id } })
+});
+const orders = defineModule({
+  name: 'orders',
+  deps: [users],
+  create: ({ users }, { logger }) => {
+    const service = { owner: (id: number) => users.name(id) };
+    logger.info('orders ready');
+    return { service };
+  }
+});
+
+const modules = [orders, users];
+const { graph } = compileModules(modules);
+console.log(mermaid(graph));
+const app = await createApp({ modules });
+await app.close();
+```
+
+Register every provider exactly once. The framework checks provider identity and rejects missing, duplicate or cyclic definitions before calling factories. Avoid circular file imports because the JavaScript loader may fail before startup. Place composition in a central file to avoid cross-module imports. Typed definitions need no separate registry or manually maintained graph.
+
+For CI, serialize the output of compileModules to a JSON file, for example with `writeFileSync('build-graph.json', JSON.stringify(graph))` from node:fs. Run `yr graph --file build-graph.json` for Mermaid or `yr graph --file build-graph.json --json` for JSON. The CLI reads data without executing application code. In a project following the four-layer layout, `yr check --file build-graph.json` checks the same boundaries without requiring a generated registry. Regenerate the snapshot before checking. The existing starter and link, unlink and sync commands continue to use the original JSON workflow.

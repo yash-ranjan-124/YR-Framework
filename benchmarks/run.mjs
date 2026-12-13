@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import autocannon from 'autocannon';
 
 console.log(process.version, process.platform, process.arch, availableParallelism(), 'available CPUs');
-const kinds = ['yr', 'express', 'koa', 'nest'];
+const kinds = ['yr', 'express', 'koa', 'nest', 'fastify', 'hono'];
 const results = Object.fromEntries(kinds.map((k) => [k, []]));
 for (let round = 0; round < 3; round++) {
   for (const kind of kinds) {

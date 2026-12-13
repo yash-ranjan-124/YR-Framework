@@ -53,7 +53,11 @@ const sessions = new Sessions(new RedisCache<Principal>(pool, 'sessions'), 1800)
 
 `RedisCache<T>(client, namespace, codec?)` uses GET, atomic SET with EX and DEL. It defaults to JSON. Provide `{ encode, decode }` for other formats or runtime validation. `MemoryCache<T>(capacity?, clock?)` uses bounded FIFO eviction and lazy expiry for local development. Both expose `get(key)`, `set(key, value, ttlSeconds)` and `delete(key)`. A missing key returns undefined. Separate session data from untrusted cache writes.
 
+With FIFO, even an active entry can be evicted when capacity is reached. Use `new MemoryCache(1000, Date.now, 'lru')` to refresh recency on reads without extending expiration.
+
 ## Authentication and authorization
+
+The default session caches a principal snapshot for up to 1,800 seconds. If permissions change, revoke affected tokens or pass an async resolver as the third Sessions argument. For example, `new Sessions(store, 1800, id => directory.findActivePrincipal(id))` checks permissions on each protected request. Missing or mismatched identities fail authentication. Store failures propagate to error handling. Account for the extra lookup and its latency.
 
 1. Verify credentials or an external identity using your application's login service. Construct the principal from trusted data.
 2. Call `await sessions.issue({ id, roles, permissions })` after verification. Return the opaque token once over HTTPS. YR stores a SHA-256 digest as the key with an absolute TTL.
@@ -89,4 +93,4 @@ const ai = selectAI(config, {
 });
 ```
 
-`runnable(client, inputMapper, outputMapper)` adapts LangChain and compiled LangGraph state to the same interface. [The offline SDK example](../examples/ai.mjs) exercises all four adapters. Install `openai@7 @anthropic-ai/sdk@1 @langchain/core@1 @langchain/langgraph@1` then run `node examples/ai.mjs`. Replace the stub transports before real use. The text interface omits streaming and tool execution. Keep authorization, prompt filtering, cost ceilings and output validation in your service.
+`runnable(client, inputMapper, outputMapper)` adapts LangChain and compiled LangGraph state to the same interface. [The offline SDK example](../examples/ai.mjs) exercises all four adapters. Install `openai@7 @anthropic-ai/sdk@1 @langchain/core@1 @langchain/langgraph@1` then run `node examples/ai.mjs`. Replace the stub transports before real use. The OpenAI and Anthropic adapters also expose text delta streams. See [SSE](http.md#streaming). The example exercises the installed SDK decoders using local fixtures. Tool execution stays application-owned. Keep authorization, prompt filtering, cost ceilings and output validation in your service.

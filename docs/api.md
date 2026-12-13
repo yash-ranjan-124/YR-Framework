@@ -21,7 +21,7 @@ Add app-specific settings beside the config loader, for example `export const st
 
 ## Application and module lifecycle
 
-- `await createApp(options)` validates `graph` and `modules`, awaits factories, collects routes and returns an application. Optional fields are `config`, `sink`, `authenticate` and `middleware`.
+- `await createApp(options)` validates `graph` and `modules`, awaits factories, collects routes and returns an application. Pass an array of typed definitions to derive the graph instead. Optional fields include `config`, `sink`, `authenticate`, `middleware`, `hooks`, `cors`, `logStack`, `trustRequestHeaders` and `startSpan`.
 - `order(graph)` returns dependency-first names. `mermaid(graph)` emits a diagram. `checkName(name)` validates identifiers. `assemble(graph, factories, resources)` exposes the lower-level route assembly and disposal primitive.
 - A `Factory` receives `{ config, logger, metrics, get<T>(name) }` and returns `{ service, controllers?, close? }` or a promise thereof. Only the service is visible to direct consumers. Resources acquired inside a factory that fails before returning must be cleaned up by that factory.
 - `Controller<S>` exposes protected `service` and requires `routes()`. `Service<R>` exposes `repository` and `Repository<D>` exposes `db`. Structural implementations are supported.
@@ -46,9 +46,9 @@ export const createOrder: Route = {
 };
 ```
 
-Methods are GET, POST, PUT, PATCH and DELETE. Literal segments win and reserve their prefix. `:name` captures one decoded segment. Trailing slashes are distinct. Duplicate route shapes are rejected. Empty request bodies produce `undefined`. Nonempty bodies require uncompressed JSON. Invalid JSON or a false validator returns 400, oversized input 413, unsupported media 415. Use a schema validator for untrusted objects and authorize each object separately.
+Methods are GET, HEAD, OPTIONS, POST, PUT, PATCH and DELETE. See [HTTP behavior](http.md) for method discovery and CORS. Literal segments win and reserve their prefix. `:name` captures one decoded segment. Trailing slashes are distinct. Duplicate route shapes are rejected. Empty request bodies produce `undefined`. Nonempty bodies require uncompressed JSON. Invalid JSON or a false validator returns 400, oversized input 413, unsupported media 415. Use a schema validator for untrusted objects and authorize each object separately.
 
-`Context` supplies `request`, `requestId`, `params`, `query` (URLSearchParams), `body` (unknown), optional `user` and `signal`. A handler can return a JSON value or a promise. The default status is 200, or 204 for undefined. `HttpError(status, publicMessage)` sets a public error. Unexpected exceptions return a generic 500 with a request ID. Timeouts send 504. Cancellation is cooperative. Forward `signal` to downstream operations and make retried mutations idempotent.
+`Context` supplies `request`, `requestId`, `params`, `query` (URLSearchParams), `body` (unknown), optional `user` and `signal`. A handler can return a JSON value or a promise. The default status is 200, or 204 for undefined. `HttpError(status, publicMessage)` sets a public error. Unexpected exceptions return a generic 500 with a request ID. Timeouts send 504 before headers are committed. A timed-out stream is closed. Cancellation is cooperative. Forward `signal` to downstream operations and make retried mutations idempotent.
 
 `middleware: [async (ctx, next) => { const value = await next(); return value; }]` wraps handlers after auth and body validation. Each middleware may short circuit or call next once. Enforce ingress rate limits before the application.
 

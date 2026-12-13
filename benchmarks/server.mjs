@@ -14,6 +14,19 @@ if (kind === 'yr') {
     },
   });
   port = await app.listen(0);
+} else if (kind === 'fastify') {
+  const app = (await import('fastify')).default({ logger: false });
+  app.get('/hello', async () => payload());
+  await app.listen({ port: 0, host: '127.0.0.1' });
+  port = app.server.address().port;
+} else if (kind === 'hono') {
+  const { Hono } = await import('hono');
+  const { serve } = await import('@hono/node-server');
+  const app = new Hono();
+  app.get('/hello', (c) => c.json(payload()));
+  port = await new Promise((resolve) =>
+    serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, (info) => resolve(info.port)),
+  );
 } else if (kind === 'nest') {
   await import('reflect-metadata');
   const { NestFactory } = await import('@nestjs/core');

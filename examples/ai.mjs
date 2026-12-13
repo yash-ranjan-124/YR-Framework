@@ -49,3 +49,32 @@ for (const aiProvider of Object.keys(factories)) {
   assert.equal(await ai.generate('hi'), 'HI');
   console.log(aiProvider, 'adapter passed');
 }
+
+// Exercise the installed SDK stream decoders against local SSE fixtures.
+const eventStream = (events) =>
+  new Response(
+    events.map((e) => 'event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n').join(''),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+const responses = openai(
+  new OpenAI({
+    apiKey: 'offline',
+    fetch: async () => eventStream([{ type: 'response.output_text.delta', delta: 'hello' }]),
+  }),
+  'offline',
+);
+const messages = anthropic(
+  new Anthropic({
+    apiKey: 'offline',
+    fetch: async () =>
+      eventStream([
+        { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'hello' } },
+        { type: 'message_stop' },
+      ]),
+  }),
+  'offline',
+);
+for (const adapter of [responses, messages]) {
+  assert.deepEqual(await Array.fromAsync(adapter.stream('hi')), ['hello']);
+}
+console.log('OpenAI and Anthropic offline streaming passed');

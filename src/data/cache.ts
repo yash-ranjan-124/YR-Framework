@@ -15,6 +15,7 @@ export class MemoryCache<T> implements Cache<T> {
   constructor(
     private readonly capacity = 1000,
     private readonly now = Date.now,
+    private readonly eviction: 'fifo' | 'lru' = 'fifo',
   ) {
     if (!Number.isSafeInteger(capacity) || capacity < 1) throw new RangeError('Invalid capacity');
   }
@@ -24,6 +25,10 @@ export class MemoryCache<T> implements Cache<T> {
     if (entry.expires <= this.now()) {
       this.entries.delete(key);
       return;
+    }
+    if (this.eviction === 'lru') {
+      this.entries.delete(key);
+      this.entries.set(key, entry);
     }
     return structuredClone(entry.value);
   }

@@ -48,6 +48,15 @@ export class Router {
       if (!names.length) this.exact.set(route.method + route.path, node.entry);
     }
   }
+  allowed(path: string): string[] {
+    const methods = new Set<string>();
+    for (const method of this.roots.keys()) {
+      if (this.match(method, path)) methods.add(method);
+    }
+    if (methods.has('GET')) methods.add('HEAD');
+    if (methods.size) methods.add('OPTIONS');
+    return [...methods];
+  }
   match(method: string, path: string) {
     const params: Record<string, string> = Object.create(null);
     const exact = this.exact.get(method + path);

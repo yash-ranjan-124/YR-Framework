@@ -52,4 +52,10 @@ test('scaffold, generate, validate, compile and run a new project', (t) => {
   assert.match(run([cli, 'check'], false), /Invalid layer import/);
   writeFileSync(file, controller + '\nconst port = process.env.PORT;\n');
   assert.match(run([cli, 'check'], false), /Read process.env in config/);
+  for (const expr of ['const {env: vars} = process', "const vars = process['env']"]) {
+    writeFileSync(file, controller + '\n' + expr + ';\n');
+    assert.match(run([cli, 'check'], false), /Read process.env in config/);
+  }
+  writeFileSync(file, controller + "\nvoid import('../health/health.service.js');\n");
+  assert.match(run([cli, 'check'], false), /Use graph/);
 });
