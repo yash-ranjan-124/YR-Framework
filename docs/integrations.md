@@ -36,6 +36,8 @@ For Prisma supply `new Orm<PrismaClient, Prisma.TransactionClient>(client, fn =>
 
 Install `pg@8` or `mysql2@3`. Set `DATABASE_URL` to a disposable database and run `node examples/sql.mjs` to create a temporary table, write and read a bound value and commit.
 
+The MySQL CI test pins the disposable container's public key through `MYSQL_PUBLIC_KEY_FILE`. Pinning authenticates the password exchange only. Use verified TLS for production traffic and never enable blind public key retrieval.
+
 ## Redis and sessions
 
 Install `redis@5`. Set `REDIS_URL` and run `node examples/redis.mjs`. Use TLS and restricted credentials in production.

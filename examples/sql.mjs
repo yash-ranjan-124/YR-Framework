@@ -1,4 +1,5 @@
 // Use a disposable database. Temporary tables belong to the acquired connection.
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { postgres, mysql, required, select } from 'yrframework';
 
@@ -6,7 +7,12 @@ const url = required(process.env, 'DATABASE_URL');
 const driver = new URL(url).protocol === 'mysql:' ? 'mysql' : 'postgres';
 const pool =
   driver === 'mysql'
-    ? (await import('mysql2/promise')).createPool(url)
+    ? (await import('mysql2/promise')).createPool({
+        uri: url,
+        serverPublicKey: process.env.MYSQL_PUBLIC_KEY_FILE
+          ? readFileSync(process.env.MYSQL_PUBLIC_KEY_FILE, 'utf8')
+          : undefined,
+      })
     : new (await import('pg')).Pool({ connectionString: url });
 const db = driver === 'mysql' ? mysql(pool) : postgres(pool);
 try {
