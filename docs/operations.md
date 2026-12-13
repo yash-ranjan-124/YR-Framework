@@ -45,6 +45,8 @@ Use the same async function in Jest or Mocha. `override` replaces a whole module
 
 ## Local benchmark
 
+The table below records the original Nest 11 run. The current benchmark project uses Nest 12.6.3. Rerun the harness for a current comparison.
+
 Run `npm ci --prefix benchmarks --ignore-scripts` followed by `npm run bench`. Autocannon 9.0.0 sends GET /hello to separate production-mode server processes on loopback with 32 connections, pipeline depth one, two seconds warmup and five seconds measured per round. The order rotates. The harness checks the JSON body before load and rejects non-2xx responses, timeouts and errors. Medians of three per-round means and three p99 values follow.
 
 | Server | Requests/s | p99 ms |
@@ -65,7 +67,7 @@ Measured 2026-12-13, Node 24.24.0, Linux x64, nine available CPUs. Client and se
 | Protected routes require an authenticator | Supply authenticate at startup and check your verifier |
 | 413, 415 or 504 | Check byte limit, JSON content type or downstream abort support |
 | CLI package missing from npm | Install the locally packed tarball from the README |
-| TypeScript cannot resolve modules | Install project dev dependencies and use NodeNext with .js import suffixes |
+| TypeScript cannot resolve modules | Install project dev dependencies and use NodeNext with .js import suffixes, plus `"types": ["node"]` in compilerOptions |
 | Metrics missing | Pass loadConfig(), enable collection and start the private listener |
 
 ## Release process

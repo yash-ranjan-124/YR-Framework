@@ -5,8 +5,6 @@ import type { Graph } from '../dependencies/graph.js';
 import { registry } from './templates.js';
 
 export function check(graph: Graph) {
-  const require = createRequire(resolve('package.json'));
-  const ts: typeof import('typescript') = require('typescript');
   const names = Object.keys(graph);
   if (readFileSync('src/dependencies/index.ts', 'utf8').replaceAll('\r\n', '\n') !== registry(names))
     throw new Error('Registry drift. Run yr sync.');
@@ -15,16 +13,38 @@ export function check(graph: Graph) {
       readFileSync(`src/modules/${name}/${name}.${kind}.ts`);
     }
   }
+  // Use the app's compiler so the CLI also works when installed outside the project.
+  const require = createRequire(resolve('package.json'));
+  const { API }: typeof import('typescript/unstable/sync') = require('typescript/unstable/sync');
+  const ts: typeof import('typescript/unstable/ast') = require('typescript/unstable/ast');
+  const api = new API();
+  try {
+    const config = resolve('tsconfig.json');
+    using snapshot = api.updateSnapshot({ openProjects: [config] });
+    const project = snapshot.getProject(config);
+    if (!project) throw new Error('Unable to load tsconfig.json');
+    inspectSources(names, project.program, ts);
+  } finally {
+    api.close();
+  }
+}
+
+function inspectSources(
+  names: string[],
+  program: import('typescript/unstable/sync').Program,
+  ts: typeof import('typescript/unstable/ast'),
+) {
   for (const file of readdirSync('src', { recursive: true, encoding: 'utf8' })) {
     if (!file.endsWith('.ts')) continue;
     const path = resolve('src', file);
-    const unit = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+    const unit = program.getSourceFile(path);
+    if (!unit) throw new Error(`${file}: missing from tsconfig.json`);
     const [folder, owner] = file.split(sep);
     if (folder === 'modules' && !names.includes(owner!)) throw new Error(`Unregistered module: ${file}`);
     function fail(issue: string): never {
       throw new Error(`${file}: ${issue}`);
     }
-    function inspect(node: import('typescript').Node) {
+    function inspect(node: import('typescript/unstable/ast').Node) {
       if (
         folder !== 'config' &&
         ts.isPropertyAccessExpression(node) &&
@@ -55,7 +75,7 @@ export function check(graph: Graph) {
             fail('Invalid layer import');
         }
       }
-      ts.forEachChild(node, inspect);
+      node.forEachChild(inspect);
     }
     inspect(unit);
   }

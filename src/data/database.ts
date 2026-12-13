@@ -39,9 +39,10 @@ export function select(
   const predicates = Object.entries(where).map(
     ([name, value]) => id(name) + (value === null ? ' IS NULL' : ' = ' + bind(value)),
   );
+  // mysql2 encodes JS numbers as DOUBLE, which some servers reject for LIMIT.
   const clause = predicates.length ? ' WHERE ' + predicates.join(' AND ') : '';
   return {
-    text: `SELECT ${columns.map(id).join(', ')} FROM ${id(table)}${clause} LIMIT ${bind(limit)}`,
+    text: `SELECT ${columns.map(id).join(', ')} FROM ${id(table)}${clause} LIMIT ${bind(driver === 'mysql' ? String(limit) : limit)}`,
     values,
   };
 }
@@ -121,6 +122,9 @@ export function postgres(pool: {
 export function mysql(pool: {
   getConnection(): Promise<{
     execute(text: string, values: (string | number | null | Buffer)[]): Promise<[unknown, unknown]>;
+    beginTransaction(): Promise<void>;
+    commit(): Promise<void>;
+    rollback(): Promise<void>;
     release(): void;
     destroy(): void;
   }>;
@@ -128,13 +132,20 @@ export function mysql(pool: {
   return new Database(async () => {
     const client = await pool.getConnection();
     return {
-      execute: async ({ text, values }) =>
-        (
+      execute: async ({ text, values }) => {
+        // MySQL 8.4 rejects BEGIN over the prepared-statement protocol.
+        if (!values.length) {
+          if (text === 'BEGIN') return client.beginTransaction();
+          if (text === 'COMMIT') return client.commit();
+          if (text === 'ROLLBACK') return client.rollback();
+        }
+        return (
           await client.execute(
             text,
             values.map((v) => (v instanceof Uint8Array ? Buffer.from(v) : v)),
           )
-        )[0],
+        )[0];
+      },
       release: (discard) => (discard ? client.destroy() : client.release()),
     };
   });
