@@ -9,7 +9,7 @@ This is a breaking rewrite of the original Express MVC prototype. The public API
 ## Run from the repository
 
 ```sh
-git clone --branch feature/yr-framework-v2 https://github.com/yash-ranjan-124/YR-Framework.git
+git clone https://github.com/yash-ranjan-124/YR-Framework.git
 cd YR-Framework
 npm ci
 npm test
@@ -37,6 +37,10 @@ npm start
 Try `GET /health` and `GET /orders`. The starter uses a small in-memory repository. A link permits access to another service. The consumer still decides when to call it. See [the walkthrough](docs/modules.md).
 
 After publishing, create a project with `npx --package=yrframework@alpha yr new bookstore` and run `npm install` inside it.
+
+## Typed modules and HTTP extensions
+
+Use [typed module definitions](docs/modules.md#typed-modules) to derive the graph and infer injected services. JSON-based projects can keep their existing registry. The [HTTP guide](docs/http.md) covers dynamic replies, SSE, CORS, request hooks, Standard Schema validation, OpenAPI and tracing.
 
 ## Request path
 

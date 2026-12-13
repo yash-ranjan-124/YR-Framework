@@ -1,5 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { compileModules, type Definition } from '../core/definition.js';
+import { applyOrigin, preflight, type CorsOptions } from './cors.js';
+import { requestIdentity, type StartSpan } from '../observability/tracing.js';
+import { send } from './reply.js';
+import { openApi, parseBody } from './schema.js';
+import type { Hooks, RequestContext } from './types.js';
 import { configure, type Config } from '../config/index.js';
 import { assemble, type Factories } from '../core/modules.js';
 import { HttpError } from '../core/errors.js';
@@ -10,14 +15,19 @@ import { authorize, type Authenticator, type Principal } from '../security/auth.
 import { Router } from './router.js';
 import type { Context, Middleware, Route } from './types.js';
 
-export interface AppOptions {
-  graph: Graph;
-  modules: Factories;
+export type AppOptions = (
+  { graph: Graph; modules: Factories } | { modules: readonly Definition[]; graph?: never }
+) & {
+  cors?: CorsOptions;
+  hooks?: Hooks;
+  startSpan?: StartSpan;
+  trustRequestHeaders?: boolean;
+  logStack?: boolean;
   config?: Partial<Config>;
   authenticate?: Authenticator;
   sink?: LogSink;
   middleware?: readonly Middleware[];
-}
+};
 
 async function jsonBody(req: IncomingMessage, limit: number) {
   if (!req.headers['transfer-encoding'] && !Number(req.headers['content-length'])) return;
@@ -55,9 +65,10 @@ function dispatch(chain: readonly Middleware[], route: Route, ctx: Context) {
 
 export async function createApp(options: AppOptions) {
   const config = configure(options.config);
-  const logger = createLogger(config.logLevel, options.sink);
+  const logger = createLogger(config.logLevel, options.sink, { stack: options.logStack });
   const metrics = new Metrics();
-  const assembled = await assemble(options.graph, options.modules, { config, logger, metrics });
+  const { graph, modules } = options.graph === undefined ? compileModules(options.modules) : options;
+  const assembled = await assemble(graph, modules, { config, logger, metrics });
   let router: Router;
   try {
     if (assembled.routes.some((r) => r.policy !== undefined) && !options.authenticate)
@@ -68,14 +79,32 @@ export async function createApp(options: AppOptions) {
     throw error;
   }
 
+  // Observers cannot replace an HTTP response or mask an application failure.
+  function observe(callback: () => unknown) {
+    try {
+      Promise.resolve(callback()).catch(() => logger.warn('Observer failed'));
+    } catch {
+      logger.warn('Observer failed');
+    }
+  }
+
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const requestId = randomUUID();
     const abort = new AbortController();
+    const signal = abort.signal;
+    const base: RequestContext = {
+      ...requestIdentity(req, options.trustRequestHeaders),
+      request: req,
+      signal,
+    };
+    const { requestId, traceparent } = base;
+    const hooks = options.hooks;
     const started = performance.now();
     let label = 'unmatched';
-    let errorType: string | undefined;
-    let finish: ((status: number) => void) | undefined;
+    let failure: unknown;
+    const finish = config.metrics ? metrics.start(label) : undefined;
+    let span: ReturnType<StartSpan> | undefined;
     let timer: NodeJS.Timeout | undefined;
+    let streamStatus: number | undefined;
     res.setHeader('X-Request-Id', requestId);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
@@ -83,61 +112,121 @@ export async function createApp(options: AppOptions) {
     res.once('close', () => {
       if (!res.writableFinished) abort.abort();
     });
-    try {
+    if (options.startSpan)
+      observe(() => {
+        span = options.startSpan!(base);
+      });
+
+    const execute = async () => {
+      applyOrigin(req, res, options.cors);
+      if (hooks?.onRequest) await hooks.onRequest(base);
+      signal.throwIfAborted();
       const target = req.url ?? '/';
       if (!target.startsWith('/')) throw new HttpError(400, 'Invalid URL');
       const separator = target.indexOf('?');
-      const match = router.match(req.method!, separator < 0 ? target : target.slice(0, separator));
-      if (match) label = `${match.route.method} ${match.route.path}`;
-      if (config.metrics) finish = metrics.start(label);
-      if (!match) throw new HttpError(404, 'Not found');
+      const path = separator < 0 ? target : target.slice(0, separator);
+      const method = req.method!;
+      const match =
+        router.match(method, path) ?? (method === 'HEAD' ? router.match('GET', path) : undefined);
+      const corsRequest =
+        method === 'OPTIONS' &&
+        options.cors &&
+        req.headers.origin &&
+        req.headers['access-control-request-method'];
+      if (!match || corsRequest) {
+        const methods = router.allowed(path);
+        if (!methods.length) throw new HttpError(404, 'Not found');
+        res.setHeader('Allow', methods.join(', '));
+        if (method !== 'OPTIONS') throw new HttpError(405, 'Method not allowed');
+        if (corsRequest) preflight(req, res, options.cors!, methods);
+        res.statusCode = 204;
+        res.removeHeader('Content-Type');
+        res.end();
+        return;
+      }
       const { route, params } = match;
-      const execute = async () => {
-        let user: Principal | undefined;
-        if (route.policy !== undefined) {
-          user = await options.authenticate!(req);
-          authorize(user, route.policy);
-        }
-        abort.signal.throwIfAborted();
-        const body = await jsonBody(req, config.bodyBytes);
-        if (route.validate && route.validate(body) !== true) throw new HttpError(400, 'Invalid body');
-        return dispatch(options.middleware ?? [], route, {
-          request: req,
-          requestId,
-          params,
-          user,
-          body,
-          signal: abort.signal,
-          query: new URLSearchParams(separator < 0 ? '' : target.slice(separator + 1)),
-        });
+      label = method + ' ' + route.path;
+      const matched = {
+        ...base,
+        params,
+        route: route.path,
+        query: new URLSearchParams(separator < 0 ? '' : target.slice(separator + 1)),
       };
-      const timeout = new Promise<never>((_, reject) => {
+      if (hooks?.preAuth) await hooks.preAuth(matched);
+      signal.throwIfAborted();
+      let user: Principal | undefined;
+      if (route.policy !== undefined) {
+        user = await options.authenticate!(req);
+        authorize(user, route.policy);
+      }
+      signal.throwIfAborted();
+      const raw = await jsonBody(req, config.bodyBytes);
+      const input = { ...matched, user, body: raw };
+      if (hooks?.preValidation) await hooks.preValidation(input);
+      signal.throwIfAborted();
+      const ctx = route.schema ? { ...input, body: await parseBody(route.schema, raw) } : input;
+      if (route.validate && route.validate(ctx.body) !== true) throw new HttpError(400, 'Invalid body');
+      signal.throwIfAborted();
+      if (hooks?.preHandler) await hooks.preHandler(ctx);
+      const result = await dispatch(options.middleware ?? [], route, ctx);
+      signal.throwIfAborted();
+      const output = hooks?.onSend ? await hooks.onSend(ctx, result) : result;
+      await send(res, output, route.status, signal);
+    };
+    try {
+      const deadline = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
-          reject(new HttpError(504, 'Request timed out'));
-          abort.abort();
+          const error = new HttpError(504, 'Request timed out');
+          reject(error);
+          abort.abort(error);
         }, config.timeoutMs);
       });
-      const result = await Promise.race([execute(), timeout]);
-      res.statusCode = route.status ?? (result === undefined ? 204 : 200);
-      res.end(res.statusCode === 204 || res.statusCode === 205 ? undefined : JSON.stringify(result));
+      await Promise.race([execute(), deadline]);
     } catch (error) {
-      errorType = error instanceof Error ? error.name : 'UnknownError';
-      const status = error instanceof HttpError ? error.status : 500;
-      const message = error instanceof HttpError ? error.message : 'Internal server error';
-      res.statusCode = status;
-      if (status === 401) res.setHeader('WWW-Authenticate', 'Bearer');
-      if (!req.complete) res.setHeader('Connection', 'close');
-      if (!res.destroyed) res.end(JSON.stringify({ error: message, requestId }));
+      failure = error;
+      if (hooks?.onError) observe(() => hooks.onError!(base, error));
+      if (res.headersSent) {
+        // A client closing an SSE connection is expected, even mid-stream.
+        const disconnected =
+          error instanceof Error &&
+          (error.name === 'AbortError' ||
+            ('code' in error && error.code === 'ERR_STREAM_PREMATURE_CLOSE'));
+        streamStatus = error instanceof HttpError ? error.status : disconnected ? 499 : 500;
+        res.destroy();
+      } else {
+        const status = error instanceof HttpError ? error.status : 500;
+        const message = error instanceof HttpError ? error.message : 'Internal server error';
+        res.statusCode = status;
+        if (status === 401) res.setHeader('WWW-Authenticate', 'Bearer');
+        if (!req.complete) res.setHeader('Connection', 'close');
+        if (!res.destroyed) res.end(JSON.stringify({ error: message, requestId }));
+      }
     } finally {
       clearTimeout(timer);
-      const status = res.destroyed && !res.writableFinished ? 499 : res.statusCode;
-      finish?.(status);
+      const status = streamStatus ?? (res.destroyed && !res.writableFinished ? 499 : res.statusCode);
+      const durationMs = performance.now() - started;
+      finish?.(status, label);
+      const activeSpan = span;
+      if (activeSpan)
+        observe(() => {
+          try {
+            activeSpan.setAttribute('http.route', label);
+            activeSpan.setAttribute('http.response.status_code', status);
+            if (status >= 500) activeSpan.setStatus({ code: 2 });
+          } finally {
+            activeSpan.end();
+          }
+        });
+      if (hooks?.onResponse)
+        observe(() => hooks.onResponse!({ ...base, route: label, status, durationMs }));
       logger[status >= 500 ? 'error' : 'info']('request', {
         requestId,
         route: label,
         status,
-        errorType,
-        durationMs: performance.now() - started,
+        ...(traceparent ? { traceId: traceparent.split('-')[1] } : {}),
+        ...(failure instanceof Error ? { errorType: failure.name } : {}),
+        ...(status >= 500 && failure instanceof Error ? { error: failure } : {}),
+        durationMs,
       });
     }
   }
@@ -156,6 +245,8 @@ export async function createApp(options: AppOptions) {
   let closing: Promise<void> | undefined;
   return {
     server,
+    graph,
+    openApi: (info: { title: string; version: string }) => openApi(assembled.routes, info),
     config,
     logger,
     metrics,

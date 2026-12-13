@@ -38,6 +38,7 @@ export class Sessions {
   constructor(
     private readonly store: Cache<Principal>,
     private readonly ttlSeconds = 1800,
+    private readonly resolvePrincipal?: (id: string) => Promise<Principal | undefined>,
   ) {}
   async issue(user: Principal): Promise<string> {
     authorize(user, {});
@@ -45,7 +46,12 @@ export class Sessions {
     await this.store.set(digest(token), user, this.ttlSeconds);
     return token;
   }
-  readonly authenticate = bearer((token) => this.store.get(digest(token)));
+  readonly authenticate = bearer(async (token) => {
+    const snapshot = await this.store.get(digest(token));
+    if (!snapshot || !this.resolvePrincipal) return snapshot;
+    const current = await this.resolvePrincipal(snapshot.id);
+    return current?.id === snapshot.id ? current : undefined;
+  });
   async revoke(token: string) {
     await this.store.delete(digest(token));
   }

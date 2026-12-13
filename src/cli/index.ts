@@ -11,7 +11,7 @@ const help = `yr ${framework.version}
   yr generate module <name>
   yr generate <controller|service|repository> <module> <name>
   yr link <consumer> <provider> | yr unlink <consumer> <provider>
-  yr graph [--json] | yr sync | yr check
+  yr graph [--json] [--file graph.json] | yr sync | yr check [--file graph.json]
   yr build | yr test | yr coverage`;
 const graphPath = 'src/dependencies/graph.json';
 const kinds = ['controller', 'service', 'repository'];
@@ -54,11 +54,13 @@ function main([action, ...args]: string[]) {
     process.exitCode = result.status ?? 1;
     return;
   }
-  if (!existsSync(graphPath)) throw new Error('Run from a YR project root. See yr --help.');
-  const graph: Record<string, string[]> = JSON.parse(readFileSync(graphPath, 'utf8'));
+  const custom = (action === 'graph' || action === 'check') && args.includes('--file');
+  const source = custom ? args[args.indexOf('--file') + 1] : graphPath;
+  if (!source || !existsSync(source)) throw new Error('Run from a YR project root. See yr --help.');
+  const graph: Record<string, string[]> = JSON.parse(readFileSync(source, 'utf8'));
   order(graph);
-  if (action === 'graph') return console.log(first === '--json' ? json(graph) : mermaid(graph));
-  if (action === 'check') return check(graph);
+  if (action === 'graph') return console.log(args.includes('--json') ? json(graph) : mermaid(graph));
+  if (action === 'check') return check(graph, !custom);
   if (action === 'sync') return sync('.', graph);
   if (['link', 'unlink'].includes(action) && first && second && args.length === 2) {
     if (!Object.hasOwn(graph, first) || !Object.hasOwn(graph, second)) throw new Error('Unknown module');

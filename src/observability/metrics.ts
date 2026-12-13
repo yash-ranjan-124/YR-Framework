@@ -21,11 +21,14 @@ export class Metrics {
     const start = performance.now();
     this.active++;
     let ended = false;
-    return (status: number) => {
+    return (status: number, matchedRoute = route) => {
       if (ended) return;
       ended = true;
       this.active--;
-      const escaped = route.replaceAll('\\', '\\\\').replaceAll('"', '\\"').replaceAll('\n', '\\n');
+      const escaped = matchedRoute
+        .replaceAll('\\', '\\\\')
+        .replaceAll('"', '\\"')
+        .replaceAll('\n', '\\n');
       const key = `route="${escaped}",status="${status}"`;
       const data = this.requests.get(key) ?? sample();
       const seconds = (performance.now() - start) / 1000;

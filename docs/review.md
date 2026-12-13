@@ -21,11 +21,11 @@ The old development config contained a nonempty database password field. Assume 
 1. Keep the original checkout for reference. Generate a clean app with the v2 CLI. Migrate routes one domain at a time.
 2. Move business logic into services, map ORM results in repositories, define a controller and create the module factory. Replace model names resolved through require with explicit constructor dependencies.
 3. Move environment reads into config, migrate constants, add graph edges, and replace development credentials with a deployment secret store.
-4. Replace Express middleware with YR middleware where the semantics fit. EJS templates, static assets, multipart uploads, streaming, WebSockets and Express plugin compatibility require separate integrations. Serve legacy pages separately during migration.
+4. Replace Express middleware with YR middleware where the semantics fit. EJS templates, static assets, multipart uploads, WebSockets and Express plugin compatibility require separate integrations. Serve legacy pages separately during migration.
 5. Run contract and authorization tests before redirecting traffic. Roll out gradually with rollback to the prior deployment and a backward-compatible database schema.
 
 ## Validation and release gaps
 
 The local suite ran on Node 24.24.0. A clean tarball install generated and compiled a project, ran its health test and returned data through an orders-to-users dependency. Real SQLite, PostgreSQL 19.0, MariaDB 11.8.9 via mysql2 and Redis 8.12.2 were exercised. The SDK example uses real OpenAI and Anthropic clients with mocked HTTP, and local LangChain and LangGraph execution. There was no live provider billing, Auth0 tenant test, external monitoring deployment or sustained production load test.
 
-Before stable release, collect feedback from pilot applications, test more runtime and database versions, review external authentication flows, add schema validation integrations and OpenAPI generation, run load and resilience tests and commission an independent security review. Track adoption with repeat usage and issue resolution time. Neither market adoption nor a performance lead on different workloads can be guaranteed.
+Before stable release, collect feedback from pilot applications, test more runtime and database versions, review external authentication flows, expand schema and OpenAPI coverage, run load and resilience tests and commission an independent security review. Track adoption with repeat usage and issue resolution time. Neither market adoption nor a performance lead on different workloads can be guaranteed.
