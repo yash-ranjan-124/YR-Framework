@@ -81,7 +81,11 @@ test('driver adapters preserve transaction affinity and release on success', asy
   });
   const my = mysql({
     getConnection: async () => ({
+      beginTransaction: async () => calls.push('BEGIN'),
+      commit: async () => calls.push('COMMIT'),
+      rollback: async () => calls.push('ROLLBACK'),
       execute: async (text) => {
+        assert.equal(text, 'test');
         calls.push(text);
         return [[], []];
       },
@@ -93,6 +97,14 @@ test('driver adapters preserve transaction affinity and release on success', asy
     await db.transaction((tx) => tx.rows({ text: 'test', values: [] }));
     assert.deepEqual(calls, ['BEGIN', 'test', 'COMMIT', 'release']);
   }
+  calls.length = 0;
+  await assert.rejects(
+    my.transaction(async () => {
+      throw new Error('cancel');
+    }),
+    /cancel/,
+  );
+  assert.deepEqual(calls, ['BEGIN', 'ROLLBACK', 'release']);
   const orm = new Orm(
     {},
     (fn) => fn('tx'),

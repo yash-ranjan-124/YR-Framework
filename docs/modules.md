@@ -63,6 +63,8 @@ Use lowercase kebab-case names beginning with a letter. `generate` is the long s
 
 ## What the checks enforce
 
+The checker uses the project-local TypeScript 7 compiler API. For an earlier starter, install `typescript@~7.0.2` and `@types/node` as dev dependencies, add `"types": ["node"]` to compilerOptions and include all checked src files in tsconfig.json.
+
 The starter build checks for missing layers, registry drift, unregistered modules, direct `process.env` access outside config, direct relative imports across modules and forbidden layer imports. Cross-module runtime resolution is restricted to immediate graph edges. A transitive dependency remains private.
 
 | Principle | Design rule | Review check |

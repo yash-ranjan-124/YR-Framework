@@ -39,6 +39,7 @@ export function starter(name: string) {
         target: 'ES2023',
         module: 'NodeNext',
         moduleResolution: 'NodeNext',
+        types: ['node'],
         resolveJsonModule: true,
         rootDir: 'src',
         outDir: 'dist',

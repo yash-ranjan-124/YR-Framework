@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, appendFileSync, mkdirSync, symlinkSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+  rmSync,
+  appendFileSync,
+  mkdirSync,
+  symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -13,7 +21,7 @@ test('scaffold, generate, validate, compile and run a new project', (t) => {
   const run = (args, success = true) => {
     const res = spawnSync(process.execPath, args, { cwd, encoding: 'utf8' });
     assert.equal(res.status === 0, success, res.stderr + res.stdout);
-    return res.stdout;
+    return success ? res.stdout : res.stderr;
   };
   run([cli, 'new', '../bad'], false);
   run([cli, 'new', 'demo']);
@@ -38,7 +46,10 @@ test('scaffold, generate, validate, compile and run a new project', (t) => {
   run([resolve('node_modules/typescript/bin/tsc')]);
   run(['--test', 'tests/health.test.mjs']);
   const file = join(cwd, 'src/modules/orders/orders.controller.ts');
-  assert.match(readFileSync(file, 'utf8'), /OrdersController/);
+  const controller = readFileSync(file, 'utf8');
+  assert.match(controller, /OrdersController/);
   appendFileSync(file, "\nimport './orders.repository.js';\n");
-  run([cli, 'check'], false);
+  assert.match(run([cli, 'check'], false), /Invalid layer import/);
+  writeFileSync(file, controller + '\nconst port = process.env.PORT;\n');
+  assert.match(run([cli, 'check'], false), /Read process.env in config/);
 });
