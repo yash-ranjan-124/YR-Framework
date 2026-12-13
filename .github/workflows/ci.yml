@@ -49,6 +49,14 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts && npm run build
+      - name: Verify the protected users API with Redis and in-memory PostgreSQL
+        working-directory: examples/secure-users
+        env:
+          REDIS_URL: redis://127.0.0.1:6379
+        run: |
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
+          npm test
       - run: npm install --no-save --ignore-scripts redis@5 pg@8 mysql2@3 openai@7 @anthropic-ai/sdk@1 @langchain/core@1 @langchain/langgraph@1
       - run: REDIS_URL=redis://127.0.0.1:6379 node examples/redis.mjs
       - run: DATABASE_URL=postgres://postgres:local-ci@127.0.0.1:5432/postgres node examples/sql.mjs

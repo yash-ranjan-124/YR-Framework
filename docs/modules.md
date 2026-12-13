@@ -1,4 +1,6 @@
-# From a generated module to an application
+# <img src="assets/yr.svg" alt="" width="32"> From a generated module to an application
+
+[Guides](README.md) · [Users API](secure-users.md) · [Examples](../examples/README.md) · [API reference](api.md) · [Security](../SECURITY.md)
 
 The generated layout has a single composition root in `src/app.ts`. `src/main.ts` handles listening and process signals. Environment reads belong in `src/config/`. Domain constants go in `src/constants/`. Each folder under `src/modules/` contains a controller, service, repository and a module factory.
 

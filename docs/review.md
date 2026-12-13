@@ -1,4 +1,6 @@
-# Engineering review and migration
+# <img src="assets/yr.svg" alt="" width="32"> Engineering review and migration
+
+[Guides](README.md) · [Users API](secure-users.md) · [Examples](../examples/README.md) · [API reference](api.md) · [Security](../SECURITY.md)
 
 Reviewed the original master at `300549c` on 2026-12-13. It was a small Express application. Starting Core/app.js opened a socket immediately. The controller registration section was empty, so ordinary requests reached the 404 handler. Several paths used lowercase application/views while the tracked directories were Application/Views. The configured npm entry index.js did not exist. The database wrapper exposed Select only and the base model pinned a development connection. Tests, a CLI, a committed lockfile and deployment checks were absent.
 

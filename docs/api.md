@@ -1,4 +1,6 @@
-# API reference
+# <img src="assets/yr.svg" alt="" width="32"> API reference
+
+[Guides](README.md) · [Users API](secure-users.md) · [Examples](../examples/README.md) · **API reference** · [Security](../SECURITY.md)
 
 Import runtime symbols from `yrframework` and test helpers from `yrframework/testing`. The npm package includes TypeScript declarations.
 
