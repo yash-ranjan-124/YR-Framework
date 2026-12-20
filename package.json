@@ -62,7 +62,7 @@
     "demo:users": "npm run build && npm ci --prefix examples/secure-users --ignore-scripts && npm run demo --prefix examples/secure-users"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "7.0.2"
   }
 }
