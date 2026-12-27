@@ -9,7 +9,7 @@
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite": "0.6.4",
     "drizzle-orm": "0.45.4",
     "jose": "6.3.1",
     "redis": "6.4.0",
